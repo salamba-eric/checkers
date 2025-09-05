@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkers with Minimax AI</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: white;
+        }
+        
+        h1 {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1200px;
+            margin-top: 20px;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            grid-template-rows: repeat(8, 60px);
+            border: 5px solid #333;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            background-color: #ddd;
+            width: 480px;
+            height: 488px;
+        }
+        
+        .cell {
+            width: 60px;
+            height: 60px;
+            padding-bottom: 12%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .dark {
+            background-color: #769656;
+        }
+        
+        .light {
+            background-color: #eeeed2;
+        }
+        
+        .piece {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .red {
+            background: #b21f1f;
+        }
+        
+        .black {
+            background: #333;
+        }
+        
+        .king::after {
+            content: '👑';
+            font-size: 30px;
+            color: gold;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .selected {
+            width: 99%;
+            height: 99%;
+            border: 3px solid yellow;
+            box-sizing: border-box;
+        }
+        
+        .valid-move {
+            position: relative;
+        }
+        
+        .valid-move::before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: rgba(0, 255, 0, 0.3);
+        }
+        
+        .controls {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            width: 300px;
+        }
+        
+        button {
+            background: linear-gradient(to bottom, #4a5568, #2d3748);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 10px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: linear-gradient(to bottom, #5a6578, #3d4758);
+            transform: translateY(-2px);
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 18px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .message {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .success {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+        
+        .error {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+        }
+        
+        .thinking {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .thinking.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #fff;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .code-container {
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            width: 90%;
+            max-width: 1000px;
+            overflow-x: auto;
+        }
+        
+        pre {
+            color: #f8f8f2;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0;
+        }
+        
+        .comment { color: #75715e; }
+        .keyword { color: #f92672; }
+        .function { color: #66d9ef; }
+        .string { color: #a6e22e; }
+        .number { color: #ae81ff; }
+    </style>
+</head>
+<body>
+    <h1>Checkers with Minimax AI</h1>
+    <p>Play against the AI. Red pieces are yours, black pieces are the AI's.</p>
+    
+    <div class="container">
+        <div class="game-board" id="board"></div>
+        
+        <div class="controls">
+            <div class="status" id="status">Your turn - Select a red piece</div>
+            <button id="newGame">New Game</button>
+            <button id="undoMove">Undo Move</button>
+            <button id="hint">Get Hint</button>
+            <div 
+                style="display: flex;
+                        justify-content: space-between;
+                        gap: 10px;
+                        align-items: center;
+                        margin-top: 10px;">
+                <button id="reduce_depth">-</button>
+                <span id="depth_label"
+                    style="text-align: center;
+                        font-weight: bold;
+                        font-size: 16px;
+                        width: 100%;"
+                    >AI Depth 1</span>
+                <button id="add_depth">+</button>
+            </div>
+            
+            <div class="message" id="message"></div>
+            
+            <div class="thinking" id="thinking">
+                <p>AI is thinking...</p>
+                <div class="spinner"></div>
+            </div>
+            
+            <div class="instructions">
+                <h3>How to Play:</h3>
+                <ul>
+                    <li>Click on your piece to select it</li>
+                    <li>Green circles indicate valid moves</li>
+                    <li>Move diagonally to adjacent squares</li>
+                    <li>Jump over opponent's pieces to capture them</li>
+                    <li>Reach the opposite end to crown a king</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        const backend_url = 'http://127.0.0.1:5000'
+        const gameState = {
+            board: [],
+            currentPlayer: 'red',
+            selectedPiece: null,
+            validMoves: [],
+            gameOver: false,
+            moveHistory: []
+        };
+
+        function coordinatesToIndex(row, col){
+            // flip the board
+            row = 7 - row
+            return row * 8 + col;
+        }
+
+        function indexToCoordinates(index){
+            return [7 - Math.floor(index / 8), index % 8];
+        }
+
+        function getSessionId(){
+            let id = sessionStorage.getItem('checkers_session_id');
+            if (!id) {
+                const timestamp = Date.now();
+                const randomNumber = Math.random();
+                const id = timestamp.toString(36) + randomNumber.toString(36).substring(2);
+                sessionStorage.setItem('checkers_session_id', id);
+                return id;
+            } else {
+                return sessionStorage.getItem('checkers_session_id');
+            }
+        }
+
+        async function startSession(session, new_session){
+            if (new_session){
+                const response = await fetch(backend_url + '/new-game', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ session_id: session, new_session: new_session }) })
+                console.log(await response.json())
+            } else {
+                const response = await fetch(backend_url + '/start-session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: session, new_session: new_session })
+                })
+                console.log(await response.json())
+            }
+        }
+      
+        // Initialize the game board
+        function initializeBoard() {
+            const board = [];
+            for (let row = 0; row < 8; row++) {
+                const rowArray = [];
+                for (let col = 0; col < 8; col++) {
+                    // Set up initial pieces
+                    if ((row + col) % 2 === 1) {
+                        if (row < 3) {
+                            rowArray.push('black');
+                        } else if (row > 4) {
+                            rowArray.push('red');
+                        } else {
+                            rowArray.push(null);
+                        }
+                    } else {
+                        rowArray.push(null);
+                    }
+                }
+                board.push(rowArray);
+            }
+            gameState.board = board;
+            gameState.currentPlayer = 'red';
+            gameState.selectedPiece = null;
+            gameState.validMoves = [];
+            gameState.gameOver = false;
+            gameState.moveHistory = [];
+            
+
+            // Create session 
+            startSession(getSessionId());
+            sessionStorage.setItem('depth', 1);
+            renderBoard();
+            updateStatus();
+        }
+
+        // Render the game board
+        function renderBoard() {
+            const boardElement = document.getElementById('board');
+            boardElement.innerHTML = '';
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = `cell ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    // Add piece if exists
+                    const piece = gameState.board[row][col];
+                    if (piece) {
+                        const pieceElement = document.createElement('div');
+                        pieceElement.className = `piece ${piece}`;
+                        if (piece.includes('king')) {
+                            pieceElement.classList.add('king');
+                        }
+                        cell.appendChild(pieceElement);
+                    }
+                    
+                    // Highlight selected piece
+                    if (gameState.selectedPiece && 
+                        gameState.selectedPiece.row === row && 
+                        gameState.selectedPiece.col === col) {
+                        cell.classList.add('selected');
+                    }
+                    
+                    // Highlight valid moves
+                    if (gameState.validMoves.some(move => move.row === row && move.col === col)) {
+                        cell.classList.add('valid-move');
+                    }
+                    
+                    cell.addEventListener('click', () => handleCellClick(row, col));
+                    boardElement.appendChild(cell);
+                }
+            }
+        }
+
+        async function changeDepth(add=true){
+            const depth = parseInt(sessionStorage.getItem('depth'))
+            if (add){
+                sessionStorage.setItem('depth', depth + 1)
+            } else {
+                if (depth > 1){
+                    sessionStorage.setItem('depth', depth - 1)
+                } else {
+                    showMessage("Depth cannot be less than 1", 'error');
+                    return;
+                }
+            }
+            const response = await fetch(backend_url + '/change-depth', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ session_id: getSessionId(), depth: sessionStorage.getItem('depth') })
+            })
+            const data = await response.json();
+            console.log(data)
+            document.getElementById('depth_label').textContent = `AI Depth: ${sessionStorage.getItem('depth')}`;
+            showMessage(`AI depth changed: ${data.change}`, 'success');
+        }
+
+        // Handle cell click
+        async function handleCellClick(row, col) {
+            if (gameState.gameOver || gameState.currentPlayer !== 'red') return;
+            
+            const piece = gameState.board[row][col];
+            console.log("clicked on ", coordinatesToIndex(row, col))
+            
+            // If clicking on a valid move cell
+            for (const move of gameState.validMoves){
+                if (move.row === row && move.col === col) {
+                    movePiece(gameState.selectedPiece.row, gameState.selectedPiece.col, row, col, move.is_jump, move.captures);
+                    return;
+                }
+            }
+            
+            // If clicking on own piece
+            if (piece === 'red' || piece === 'red-king') {
+                gameState.selectedPiece = { row, col };
+                gameState.validMoves = await getValidMoves(row, col);
+                renderBoard();
+                return;
+            }
+            
+            // Deselect if clicking elsewhere
+            gameState.selectedPiece = null;
+            gameState.validMoves = [];
+            renderBoard();
+        }
+
+        // Calculate valid moves for a piece
+        async function getValidMoves(row, col) {
+            const response = await fetch(backend_url + '/get-valid-move', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ session_id: getSessionId(), square: coordinatesToIndex(row, col) })
+            })
+
+            const data = await response.json();
+            console.log(data)
+
+            return data.possible_moves.map(move => {
+                const [r, c] = indexToCoordinates(move.to);
+                return { row: r, col: c, is_jump: move.is_jump, captures: move.captures };
+            });
+
+            
+        }
+
+        // Move a piece
+        function movePiece(fromRow, fromCol, toRow, toCol, is_jump = false, captures = []) {
+            const piece = gameState.board[fromRow][fromCol];
+            gameState.board[toRow][toCol] = piece;
+            gameState.board[fromRow][fromCol] = null;
+
+            /* 
+            console.log("Moving piece: ", piece, " from ", [fromRow, fromCol ],
+                        " to ", [toRow, toCol], " is_jump: ", is_jump, " captures: ", captures);
+            */
+
+            // Check if became king
+            if (piece === 'red' && toRow === 0) {
+                gameState.board[toRow][toCol] = 'red-king';
+            } else if (piece === 'black' && toRow === 7) {
+                gameState.board[toRow][toCol] = 'black-king';
+            }
+
+            //handle jumps
+            let capturedCoordinates = []
+            if (is_jump){
+                for (const capture of captures) {
+                    // console.log("capture occured at", capture)
+                    coordinates = indexToCoordinates(capture);
+                    capturedCoordinates.push(coordinates);
+                    gameState.board[coordinates[0]][coordinates[1]] = null;
+                }
+            }
+            
+            // Save move to history
+            gameState.moveHistory.push({
+                from: { row: fromRow, col: fromCol },
+                to: { row: toRow, col: toCol },
+                piece: piece,
+                captured: is_jump ? capturedCoordinates : null
+            });
+            
+            // Switch player
+            gameState.currentPlayer = gameState.currentPlayer === 'red' ? 'black' : 'red';
+            gameState.selectedPiece = null;
+            gameState.validMoves = [];
+            
+            
+            // If it's AI's turn, make AI move
+            if (gameState.currentPlayer === 'black' && !gameState.gameOver) {
+                makeAIMove(coordinatesToIndex(fromRow, fromCol), coordinatesToIndex(toRow, toCol));
+            }
+            
+            renderBoard();
+            updateStatus();
+        }
+
+        function makeAIMove(from, to) {
+            showThinking(true);
+            setTimeout(async () => {
+                const response = await fetch(backend_url + '/send-move', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: getSessionId(), move: {'from': from, 'to': to} })
+                });
+                
+                const data = await response.json();
+                showThinking(false);
+                
+                if (data.accepted) {
+                    const from = indexToCoordinates(data.data.best_move.from);
+                    const to = indexToCoordinates(data.data.best_move.to);
+                    movePiece(from[0], from[1], to[0], to[1], is_jump = data.data.is_jump,
+                    captures = data.data.captures);
+                } else {
+                    gameState.gameOver = true;
+                    updateStatus();
+                }
+            }, 1000); // Simulate thinking time
+        }
+
+        // Update game status
+        function updateStatus() {
+            const statusElement = document.getElementById('status');
+            
+            if (gameState.gameOver) {
+                statusElement.textContent = 'Game Over!';
+                return;
+            }
+            
+            if (gameState.currentPlayer === 'red') {
+                statusElement.textContent = 'Your turn - Select a red piece';
+            } else {
+                statusElement.textContent = 'AI is thinking...';
+            }
+            
+            // Check for win condition (simplified)
+            const redPieces = gameState.board.flat().filter(cell => cell && cell.includes('red')).length;
+            const blackPieces = gameState.board.flat().filter(cell => cell && cell.includes('black')).length;
+            
+            if (redPieces === 0) {
+                gameState.gameOver = true;
+                statusElement.textContent = 'AI wins!';
+            } else if (blackPieces === 0) {
+                gameState.gameOver = true;
+                statusElement.textContent = 'You win!';
+            }
+        }
+
+        // Show/hide thinking indicator
+        function showThinking(show) {
+            const thinkingElement = document.getElementById('thinking');
+            if (show) {
+                thinkingElement.classList.add('show');
+            } else {
+                thinkingElement.classList.remove('show');
+            }
+        }
+
+        // Show message
+        function showMessage(text, type) {
+            const messageElement = document.getElementById('message');
+            messageElement.textContent = text;
+            messageElement.className = `message ${type}`;
+            
+            setTimeout(() => {
+                messageElement.textContent = '';
+                messageElement.className = 'message';
+            }, 3000);
+        }
+
+        // Event listeners
+        document.getElementById('newGame').addEventListener('click', () => {startSession(sessionStorage.getItem('checkers_session_id'), true); initializeBoard(); showMessage('New game started', 'success');});
+        document.getElementById('reduce_depth').addEventListener('click', () => changeDepth(false));
+        document.getElementById('add_depth').addEventListener('click', () => changeDepth(true));
+        document.getElementById('undoMove').addEventListener('click', async() => {
+            if (gameState.moveHistory.length > 0) {
+                const response = await fetch(backend_url + '/undo-move', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ session_id: getSessionId() })
+                });
+                const data = await response.json();
+                
+                if (data.status !== 'OK'){
+                    showMessage(data.message, 'Error... Could not undo move');
+                    return;
+                }
+
+                const lastMove = gameState.moveHistory.pop();
+                gameState.board[lastMove.from.row][lastMove.from.col] = lastMove.piece;
+                gameState.board[lastMove.to.row][lastMove.to.col] = null;
+                
+                // Restore captured piece if any
+                if (lastMove.captured) {
+                    // This is simplified - in a real game, you'd need to know the position of the captured piece
+                }
+                
+                gameState.currentPlayer = gameState.currentPlayer === 'red' ? 'black' : 'red';
+                gameState.gameOver = false;
+                
+                renderBoard();
+                updateStatus();
+                showMessage('Last move undone', 'success');
+            } else {
+                showMessage('No moves to undo', 'error');
+            }
+        });
+
+        document.getElementById('hint').addEventListener('click', () => {
+            if (gameState.currentPlayer === 'red') {
+                showMessage('Hint: Try to control the center of the board', 'success');
+            } else {
+                showMessage('Hint not available during AI turn', 'error');
+            }
+        });
+
+        // Initialize the game
+        initializeBoard();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+whitePieces: [0, 50, 0] | blackPieces: [0, 0] | whiteKings : [0, 25, 0] | blackKings: [0, 16, 0]
