@@ -1,0 +1,8 @@
+{
+  "name": "Checkers Game",
+  "description": "A web-based checkers game where users can play against an alpha-beta AI opponent.",
+  "tools": ["JavaScript", "HTML", "CSS", "Python (Flask)"],
+  "category": "Web Development",
+  "image": "https://github.com/salamba-eric/checkers/raw/main/preview.png",
+  "url": "https://github.com/salamba-eric/checkers"
+}
